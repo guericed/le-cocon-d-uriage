@@ -1,0 +1,47 @@
+---
+// A landscape photo in the hero carousel, art-directed: phones and tablets get a 3:4 crop made at
+// build time (the box is 3:4, so object-cover would throw away 44% of a 4:3 file: ~30 kB instead of
+// ~84 kB for the view), desktop gets the full photo with the same width ladder as <Photo> (same
+// files, and the same URLs as the desktop LCP preload in Landing.astro).
+import { getImage } from 'astro:assets';
+import { HERO_SIZES, photoSrc, photoWidths, type PhotoId } from '../photos';
+
+interface Props {
+  id: PhotoId;
+  alt: string;
+  class?: string;
+  imgAttrs?: Record<`data-${string}`, string>;
+}
+const { id, alt, class: className, imgAttrs = {} } = Astro.props;
+const src = photoSrc(id);
+const DESKTOP = '(min-width: 1024px)';
+const desktopSizes = '600px';
+const mobileSizes = HERO_SIZES.portrait.replace(/^\(min-width: 1024px\) [^,]+, /, '');
+
+const full = photoWidths(src);
+const crop = [320, 640, 960];
+const [desktopAvif, desktopWebp, cropAvif, cropWebp] = await Promise.all([
+  getImage({ src, widths: full, width: full[full.length - 1], format: 'avif' }),
+  getImage({ src, widths: full, width: full[full.length - 1], format: 'webp' }),
+  getImage({ src, widths: crop, width: 960, height: 1280, fit: 'cover', format: 'avif' }),
+  getImage({ src, widths: crop, width: 960, height: 1280, fit: 'cover', format: 'webp' }),
+]);
+---
+
+<picture>
+  <source media={DESKTOP} type="image/avif" srcset={desktopAvif.srcSet.attribute} sizes={desktopSizes} />
+  <source media={DESKTOP} type="image/webp" srcset={desktopWebp.srcSet.attribute} sizes={desktopSizes} />
+  <source type="image/avif" srcset={cropAvif.srcSet.attribute} sizes={mobileSizes} />
+  <img
+    src={cropWebp.src}
+    srcset={cropWebp.srcSet.attribute}
+    sizes={mobileSizes}
+    width="960"
+    height="1280"
+    alt={alt}
+    loading="lazy"
+    decoding="async"
+    class={className}
+    {...imgAttrs}
+  />
+</picture>

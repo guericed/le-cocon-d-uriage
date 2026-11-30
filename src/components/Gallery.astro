@@ -1,0 +1,160 @@
+---
+// Hero photos, after Tailwind Plus "Product overviews › With image grid": two photos side by side on
+// desktop (living room 3:4 + view), a 3:4 swipe carousel of all photos on phones, and a full-screen
+// <dialog> with every photo. Opening the dialog needs JavaScript; the carousel does not.
+// Loading: only the first photo is eager and high priority (the phone LCP). The view is lazy so it
+// never competes with it on phones; on desktop, where it is the LCP, Landing preloads it with a
+// media query (min-width: 1024px).
+import type { Locale } from '../site';
+import { dictionaries, fmt } from '../i18n';
+import { HERO_SIZES, photos } from '../photos';
+import Photo from './Photo.astro';
+import HeroLandscape from './HeroLandscape.astro';
+
+interface Props {
+  lang: Locale;
+}
+const { lang } = Astro.props;
+const t = dictionaries[lang];
+const openLabel = fmt(t.gallery.open, { n: photos.length });
+
+const photoClass =
+  'aspect-3/4 w-full cursor-zoom-in rounded-xl bg-olive-200 object-cover lg:aspect-auto lg:h-[28rem]';
+---
+
+<div class="relative">
+  <div
+    role="region"
+    aria-label={t.gallery.title}
+    tabindex="0"
+    data-carousel
+    class="-mx-4 snap-x snap-mandatory scroll-px-4 overflow-x-auto overscroll-x-contain px-4 [scrollbar-width:none] sm:-mx-6 sm:scroll-px-6 sm:px-6 lg:mx-0 lg:overflow-visible lg:px-0 [&::-webkit-scrollbar]:hidden"
+  >
+    <ul role="list" class="flex gap-3 lg:grid lg:grid-cols-[3fr_4fr]">
+      {
+        photos.map((p, i) => (
+          <li
+            class:list={[
+              'w-[82%] shrink-0 snap-start sm:w-[45%] lg:w-auto',
+              // Slides 3+ start off screen. With JavaScript they are added on first touch of the
+              // carousel or shortly after load (script below); without JavaScript they are always there.
+              i > 1 && 'deferred-slide lg:hidden',
+            ]}
+          >
+            <figure>
+              {p.src.width > p.src.height ? (
+                <HeroLandscape
+                  id={p.id}
+                  alt={t.photos[p.id]}
+                  class={photoClass}
+                  imgAttrs={{ 'data-open-photo': String(i) }}
+                />
+              ) : (
+                <Photo
+                  id={p.id}
+                  alt={t.photos[p.id]}
+                  sizes={HERO_SIZES.portrait}
+                  eager={i === 0}
+                  priority={i === 0}
+                  class={photoClass}
+                  imgAttrs={{ 'data-open-photo': String(i) }}
+                />
+              )}
+              <figcaption class="mt-2 text-base text-olive-700" aria-hidden="true">
+                {t.photos[p.id]}
+              </figcaption>
+            </figure>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+  <button
+    type="button"
+    data-open-photo="0"
+    class="js-only mt-4 inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-5 text-base font-semibold text-olive-950 ring-1 ring-olive-500 ring-inset hover:bg-olive-100 lg:absolute lg:top-3 lg:right-3 lg:mt-0 lg:shadow-md lg:ring-olive-300"
+  >
+    <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" class="size-5" aria-hidden="true">
+      <rect x="2.75" y="2.75" width="6" height="6" rx="1"></rect><rect x="11.25" y="2.75" width="6" height="6" rx="1"
+      ></rect><rect x="2.75" y="11.25" width="6" height="6" rx="1"></rect><rect
+        x="11.25"
+        y="11.25"
+        width="6"
+        height="6"
+        rx="1"></rect>
+    </svg>
+    {openLabel}
+  </button>
+</div>
+
+<dialog
+  id="galerie"
+  aria-labelledby="galerie-titre"
+  closedby="any"
+  class="m-0 h-dvh max-h-none w-full max-w-none overflow-y-auto overscroll-contain bg-olive-100 p-0 text-olive-950 backdrop:bg-olive-950/60"
+>
+  <div class="sticky top-0 z-10 border-b border-olive-300 bg-olive-100">
+    <div class="mx-auto flex max-w-5xl items-center justify-between gap-4 px-4 py-2 sm:px-6">
+      <h2 id="galerie-titre" class="display text-[2rem]">{t.gallery.title}</h2>
+      <form method="dialog">
+        <button
+          class="inline-flex min-h-12 items-center gap-2 rounded-full bg-white px-5 text-base font-semibold ring-1 ring-olive-500 ring-inset hover:bg-olive-200"
+          aria-label={t.gallery.closeLabel}
+          autofocus
+        >
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" class="size-5" aria-hidden="true"
+            ><path d="m5 5 10 10M15 5 5 15"></path></svg
+          >
+          {t.gallery.close}
+        </button>
+      </form>
+    </div>
+  </div>
+  <ul role="list" class="mx-auto grid grid-cols-1 max-w-5xl gap-x-6 gap-y-8 px-4 py-6 sm:grid-cols-2 sm:px-6">
+    {
+      photos.map((p, i) => {
+        const landscape = p.src.width > p.src.height;
+        return (
+          <li id={`photo-${i}`} class:list={['scroll-mt-20', landscape && 'sm:col-span-2']}>
+            <figure>
+              <Photo
+                id={p.id}
+                alt={t.photos[p.id]}
+                sizes={
+                  landscape
+                    ? '(min-width: 1024px) 976px, (min-width: 640px) calc(100vw - 48px), calc(100vw - 32px)'
+                    : '(min-width: 1024px) 476px, (min-width: 640px) calc(50vw - 36px), calc(100vw - 32px)'
+                }
+                class="w-full rounded-xl bg-olive-200"
+              />
+              <figcaption class="mt-2 text-base text-olive-700" aria-hidden="true">
+                {t.photos[p.id]}
+              </figcaption>
+            </figure>
+          </li>
+        );
+      })
+    }
+  </ul>
+</dialog>
+
+<script>
+  // Slides 3+ appear as soon as the visitor touches or focuses the carousel, or 3 s after load: on a
+  // slow phone network their images then never compete with the first photo (the phone LCP).
+  const root = document.documentElement;
+  const reveal = () => root.classList.add('slides-ready');
+  const later = () => setTimeout(reveal, 3000);
+  if (document.readyState === 'complete') later();
+  else addEventListener('load', later, { once: true });
+  const carousel = document.querySelector('[data-carousel]');
+  for (const type of ['pointerdown', 'focusin', 'scroll']) carousel?.addEventListener(type, reveal, { once: true, passive: true });
+
+  const dialog = document.querySelector<HTMLDialogElement>('#galerie')!;
+  for (const el of document.querySelectorAll<HTMLElement>('[data-open-photo]')) {
+    el.addEventListener('click', () => {
+      if (!dialog.open) dialog.showModal();
+      const target = dialog.querySelector(`#photo-${el.dataset.openPhoto}`);
+      requestAnimationFrame(() => target?.scrollIntoView({ block: 'start' }));
+    });
+  }
+</script>

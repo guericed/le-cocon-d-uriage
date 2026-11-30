@@ -1,0 +1,94 @@
+---
+import Layout from '../layouts/Layout.astro';
+import Phone from '../components/Phone.astro';
+import { HOSTING, LEGAL, PROPERTY, WORDMARK } from '../site';
+import t from '../i18n/legal-fr';
+
+// Only the fields the publisher has filled in are rendered.
+const publisher = [
+  { label: t.publisher.legalForm, value: LEGAL.legalForm },
+  { label: t.publisher.capital, value: LEGAL.capital },
+  { label: t.publisher.siren, value: LEGAL.siren },
+  { label: t.publisher.rcs, value: LEGAL.rcs },
+  { label: t.publisher.city, value: LEGAL.city },
+  { label: t.publisher.address, value: LEGAL.address },
+  { label: t.publisher.director, value: LEGAL.director },
+].filter((row) => row.value);
+const row = 'grid gap-x-6 gap-y-1 py-3 sm:grid-cols-[14rem_1fr]';
+---
+
+<Layout lang="fr" title={t.title} description={t.description} noindex alternates={false}>
+  <header class="border-b border-olive-300">
+    <div class="mx-auto flex min-h-16 max-w-3xl items-center px-4 sm:px-6">
+      <a href="/" class="display text-[1.75rem] leading-none">{WORDMARK}</a>
+    </div>
+  </header>
+  <main id="contenu" class="mx-auto max-w-3xl px-4 py-12 sm:px-6 lg:py-16">
+    <h1 class="display text-[2.5rem] lg:text-[3rem]">{t.h1}</h1>
+
+    <section class="mt-10" aria-labelledby="editeur">
+      <h2 id="editeur" class="text-xl font-semibold">{t.publisher.h2}</h2>
+      {LEGAL.publisher && <p class="mt-2 text-lg font-semibold">{LEGAL.publisher}</p>}
+      <dl class="mt-3 divide-y divide-olive-300 border-y border-olive-300">
+        {
+          publisher.map((r) => (
+            <div class={row}>
+              <dt class="text-olive-700">{r.label}</dt>
+              <dd>{r.value}</dd>
+            </div>
+          ))
+        }
+        {
+          PROPERTY.phone.tel && (
+            <div class={row}>
+              <dt class="text-olive-700">{t.publisher.phone}</dt>
+              <dd>
+                <Phone lang="fr" placement="legal" />
+              </dd>
+            </div>
+          )
+        }
+        {
+          LEGAL.email && (
+            <div class={row}>
+              <dt class="text-olive-700">{t.publisher.email}</dt>
+              <dd>
+                <a href={`mailto:${LEGAL.email}`} class="link">
+                  {LEGAL.email}
+                </a>
+              </dd>
+            </div>
+          )
+        }
+      </dl>
+    </section>
+
+    <section class="mt-10" aria-labelledby="hebergeur">
+      <h2 id="hebergeur" class="text-xl font-semibold">{t.hosting.h2}</h2>
+      <dl class="mt-3 divide-y divide-olive-300 border-y border-olive-300">
+        <div class={row}><dt class="text-olive-700">{t.hosting.name}</dt><dd>{HOSTING.name}</dd></div>
+        <div class={row}><dt class="text-olive-700">{t.hosting.address}</dt><dd>{HOSTING.address}</dd></div>
+        <div class={row}>
+          <dt class="text-olive-700">{t.hosting.site}</dt>
+          <dd><a href={HOSTING.url} class="link">{HOSTING.url.replace('https://', '')}</a></dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="mt-10" aria-labelledby="donnees">
+      <h2 id="donnees" class="text-xl font-semibold">{t.privacy.h2}</h2>
+      <div class="mt-3 max-w-[65ch] space-y-4 text-olive-800">
+        {t.privacy.paragraphs.map((p) => <p>{p}</p>)}
+      </div>
+    </section>
+
+    <section class="mt-10" aria-labelledby="credits">
+      <h2 id="credits" class="text-xl font-semibold">{t.credits.h2}</h2>
+      <p class="mt-3 max-w-[65ch] text-olive-800">{t.credits.text}</p>
+    </section>
+
+    <p class="mt-12">
+      <a href="/" class="link inline-flex min-h-12 items-center font-semibold">{t.back}</a>
+    </p>
+  </main>
+</Layout>

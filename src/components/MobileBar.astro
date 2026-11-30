@@ -1,0 +1,115 @@
+---
+// Phones and tablets: a fixed booking bar, hidden while any booking form is on screen. It opens a
+// bottom sheet (<dialog>) with the form; without JavaScript it is a plain link to the hero form (#dates).
+import { PROPERTY, type Locale } from '../site';
+import { dictionaries, fmt, htmlLang } from '../i18n';
+import BookingForm from './BookingForm.astro';
+
+interface Props {
+  lang: Locale;
+}
+const { lang } = Astro.props;
+const t = dictionaries[lang].mobileBar;
+const cta =
+  'flex min-h-14 flex-1 items-center justify-center rounded-full bg-olive-950 px-5 text-center text-lg leading-snug font-semibold text-white hover:bg-olive-800';
+const price =
+  PROPERTY.priceFrom === null
+    ? ''
+    : fmt(t.priceFrom, {
+        price: PROPERTY.priceFrom.toLocaleString(htmlLang[lang], {
+          style: 'currency',
+          currency: 'EUR',
+          maximumFractionDigits: 0,
+        }),
+      });
+---
+
+<div
+  id="barre-reserver"
+  class="fixed inset-x-0 bottom-0 z-30 border-t border-olive-300 bg-white px-4 pt-3 pb-[max(0.75rem,env(safe-area-inset-bottom))] shadow-[0_-4px_16px_rgb(0_0_0/0.08)] data-hidden:invisible data-hidden:translate-y-full motion-safe:transition-[translate,visibility] motion-safe:duration-200 sm:px-6 lg:hidden"
+>
+  <div class="mx-auto flex max-w-xl items-center gap-4">
+    {price && <p class="shrink-0 text-base font-semibold text-olive-950">{price}</p>}
+    <!-- Without JavaScript: a link to the hero form. With it: a button opening the sheet. -->
+    <a href="#dates" class:list={[cta, 'no-js-only']}>
+      <span class:list={[price && 'sm:hidden']}>{price ? t.bookShort : t.book}</span>
+      {price && <span class="hidden sm:inline">{t.book}</span>}
+    </a>
+    <button
+      type="button"
+      class:list={[cta, 'js-only']}
+      aria-haspopup="dialog"
+      aria-controls="feuille-reserver"
+      data-umami-event="mobile-bar"
+      data-umami-event-lang={lang}
+      data-open-sheet
+    >
+      <span class:list={[price && 'sm:hidden']}>{price ? t.bookShort : t.book}</span>
+      {price && <span class="hidden sm:inline">{t.book}</span>}
+    </button>
+  </div>
+</div>
+
+<dialog
+  id="feuille-reserver"
+  aria-labelledby="feuille-titre"
+  closedby="any"
+  class="mx-0 mt-auto mb-0 max-h-[92dvh] w-full max-w-none overflow-y-auto overscroll-contain rounded-t-xl bg-white p-0 text-olive-950 backdrop:bg-olive-950/50"
+>
+  <div class="mx-auto max-w-md px-5 pt-3 pb-[max(1.5rem,env(safe-area-inset-bottom))]">
+    <div class="flex items-center justify-between gap-4">
+      <h2 id="feuille-titre" class="display text-[2rem]">{t.sheetTitle}</h2>
+      <form method="dialog">
+        <button
+          class="inline-flex min-h-12 items-center gap-2 rounded-full px-4 text-base font-semibold ring-1 ring-olive-500 ring-inset hover:bg-olive-100"
+          autofocus
+        >
+          <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" class="size-5" aria-hidden="true"
+            ><path d="m5 5 10 10M15 5 5 15"></path></svg
+          >
+          {t.close}
+        </button>
+      </form>
+    </div>
+    <div class="mt-2">
+      <BookingForm lang={lang} id="reserver-mobile" placement="sheet" variant="plain" />
+    </div>
+  </div>
+</dialog>
+
+<script>
+  const bar = document.querySelector<HTMLElement>('#barre-reserver')!;
+  const sheet = document.querySelector<HTMLDialogElement>('#feuille-reserver')!;
+
+  bar.querySelector('[data-open-sheet]')!.addEventListener('click', () => sheet.showModal());
+
+  // Hide the bar while any page form (not the one in the sheet) is visible. The observed area extends
+  // one bar height below the screen: the bar starts sliding away before a form reaches the bottom
+  // edge, so the top of the form never shows behind it (IntersectionObserver callbacks are async and
+  // the slide takes 200 ms). Measured, since the safe-area inset makes the bar taller on some phones.
+  // Re-measured on resize (rotation, a window widened past lg and back): offsetHeight ignores the slide.
+  const forms = [...document.querySelectorAll('form.booking-form')].filter((form) => !form.closest('dialog'));
+  const visible = new Set<Element>();
+  let observer: IntersectionObserver | undefined;
+  let margin = 0;
+  new ResizeObserver(() => {
+    const height = bar.offsetHeight;
+    if (!height || height === margin) return; // 0: lg and up, the bar is not displayed.
+    margin = height;
+    observer?.disconnect();
+    visible.clear();
+    observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting) visible.add(entry.target);
+          else visible.delete(entry.target);
+        }
+        const hide = visible.size > 0;
+        bar.toggleAttribute('data-hidden', hide);
+        bar.toggleAttribute('inert', hide);
+      },
+      { rootMargin: `0px 0px ${margin}px 0px` },
+    );
+    for (const form of forms) observer.observe(form);
+  }).observe(bar);
+</script>

@@ -1,0 +1,50 @@
+---
+// Tailwind Plus "FAQs › Offset with supporting text", with native <details>: readable and
+// indexable without JavaScript, rows of at least 56px.
+import type { Locale } from '../site';
+import { dictionaries } from '../i18n';
+import RichText from './RichText.astro';
+
+interface Props {
+  lang: Locale;
+}
+const { lang } = Astro.props;
+const t = dictionaries[lang].faq;
+---
+
+<section
+  id="questions"
+  aria-labelledby="questions-titre"
+  class="border-t border-olive-300"
+>
+  <div class="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:gap-8 lg:px-8 lg:py-24">
+    <div class="lg:col-span-4">
+      <h2 id="questions-titre" class="display text-[2rem] sm:text-[2.5rem] lg:text-[3rem]">{t.h2}</h2>
+      <p class="mt-4 text-olive-700"><RichText text={t.intro} lang={lang} placement="faq" class="text-olive-950" /></p>
+    </div>
+    <div class="divide-y divide-olive-300 border-y border-olive-300 lg:col-span-8">
+      {
+        t.items.map((item) => (
+          <details class="group">
+            <summary class="flex min-h-14 cursor-pointer list-none items-center justify-between gap-6 py-4 text-lg font-semibold hover:underline [&::-webkit-details-marker]:hidden">
+              <span>{item.q}</span>
+              <svg
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.75"
+                class="size-5 shrink-0 group-open:rotate-180 motion-safe:transition-transform"
+                aria-hidden="true"
+              >
+                <path d="m5 7.5 5 5 5-5" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </summary>
+            <p class="max-w-[65ch] pb-6 text-olive-800">
+              <RichText text={item.a} lang={lang} placement="faq" class="text-olive-950" />
+            </p>
+          </details>
+        ))
+      }
+    </div>
+  </div>
+</section>

@@ -1,0 +1,44 @@
+---
+// Tailwind Plus "Stats › Simple" crossed with "FAQs › Offset": title on the left, three rows with
+// hairlines on the right, each led by a real travel time in Serif. Order: cure, ski, Grenoble.
+import type { Locale } from '../site';
+import { dictionaries } from '../i18n';
+import RichText from './RichText.astro';
+
+interface Props {
+  lang: Locale;
+}
+const { lang } = Astro.props;
+const t = dictionaries[lang].stays;
+---
+
+<section
+  id="sejours"
+  aria-labelledby="sejours-titre"
+  class="border-t border-olive-300"
+>
+  <div class="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:gap-8 lg:px-8 lg:py-24">
+    <div class="lg:col-span-4">
+      <h2 id="sejours-titre" class="display text-[2rem] sm:text-[2.5rem] lg:text-[3rem]">{t.h2}</h2>
+      <p class="mt-4 text-olive-700">{t.intro}</p>
+    </div>
+    <ul role="list" class="divide-y divide-olive-300 border-y border-olive-300 lg:col-span-8">
+      {
+        t.items.map((item) => (
+          <li class="grid grid-cols-1 gap-x-8 gap-y-3 py-8 sm:grid-cols-[12rem_minmax(0,1fr)]">
+            <p class="flex flex-col">
+              <span class="display text-[3rem] leading-none tabular-nums">{item.figure}</span>
+              <span class="mt-2 text-base text-olive-700">{item.figureLabel}</span>
+            </p>
+            <div>
+              <h3 class="text-xl font-semibold lg:text-[1.375rem]">{item.title}</h3>
+              <p class="mt-2 max-w-[65ch] text-olive-800">
+                <RichText text={item.text} lang={lang} placement="stays" />
+              </p>
+            </div>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>

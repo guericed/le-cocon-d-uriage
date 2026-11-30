@@ -1,0 +1,165 @@
+---
+// Signature of the page: the real road profile from Grenoble to Chamrousse with the studio in the
+// middle. Desktop: SVG (decorative copy, aria-hidden). Phones and screen readers: the same data as
+// a vertical list (Tailwind Plus "Feeds › Simple with icons"). Travel times: "Description lists".
+//
+// The Thermes are drawn as a marker beside the studio, not on the line: the 21-minute road to
+// Grenoble goes west by the Route Napoléon, and the road through Uriage takes 28 minutes (OSRM).
+import { ALTITUDE, TRAVEL, directionsUrl, mapsUrl, type Locale } from '../site';
+import { dictionaries, fmt, num } from '../i18n';
+import { toChamrousse, toGrenoble } from '../profile';
+
+interface Props {
+  lang: Locale;
+}
+const { lang } = Astro.props;
+const t = dictionaries[lang].area;
+const p = t.profile;
+const alt = (m: number) => fmt(p.altitude, { n: num(lang, m) });
+
+// Chart geometry (viewBox units = CSS px at the lg breakpoint, so 16px text never renders smaller).
+const W = 960;
+const H = 420;
+const X0 = 40;
+const X1 = 920;
+const BASE = 380;
+const span = TRAVEL.grenoble.car + TRAVEL.roche.car;
+const x = (min: number) => X0 + ((min + TRAVEL.grenoble.car) / span) * (X1 - X0);
+const y = (m: number) => BASE - m * 0.17;
+const points: [number, number][] = [
+  ...[...toGrenoble].reverse().map(([min, m]): [number, number] => [-min, m]),
+  ...toChamrousse.slice(1),
+];
+const line = points.map(([min, m], i) => `${i ? 'L' : 'M'}${x(min).toFixed(1)},${y(m).toFixed(1)}`).join(' ');
+const area = `${line} L${x(TRAVEL.roche.car)},${BASE} L${x(-TRAVEL.grenoble.car)},${BASE} Z`;
+const studio = { x: x(0), y: y(toGrenoble[0]![1]) };
+const grenoble = { x: x(-TRAVEL.grenoble.car), y: y(toGrenoble.at(-1)![1]) };
+const chamrousse = { x: x(TRAVEL.roche.car), y: y(toChamrousse.at(-1)![1]) };
+const ticks = [-20, -10, 10, 20];
+
+// Phones and screen readers: top to bottom by altitude, like the profile turned upright.
+const stops = [
+  { ...p.points.chamrousse, alt: alt(ALTITUDE.roche), home: false },
+  { ...p.points.studio, alt: alt(ALTITUDE.studio), home: true },
+  { ...p.points.thermes, alt: alt(ALTITUDE.thermes), home: false },
+  { ...p.points.grenoble, alt: alt(ALTITUDE.grenoble), home: false },
+];
+const outline =
+  'inline-flex min-h-12 items-center rounded-full px-5 text-base font-semibold text-olive-950 ring-1 ring-olive-950 ring-inset hover:bg-white';
+---
+
+<section
+  id="alentours"
+  aria-labelledby="alentours-titre"
+  class="border-t border-olive-300"
+>
+  <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+    <div class="max-w-[65ch]">
+      <h2 id="alentours-titre" class="display text-[2rem] sm:text-[2.5rem] lg:text-[3rem]">{t.h2}</h2>
+      <p class="mt-4 text-olive-800">{t.intro}</p>
+    </div>
+
+    <figure class="mt-12" aria-labelledby="profil-titre">
+      <h3 id="profil-titre" class="text-xl font-semibold lg:text-[1.375rem]">{p.title}</h3>
+
+      <svg viewBox={`0 0 ${W} ${H}`} class="mt-6 hidden h-auto w-full font-sans lg:block" aria-hidden="true" focusable="false">
+        <path d={area} class="fill-olive-200"></path>
+        <line x1={X0} x2={X1} y1={BASE} y2={BASE} class="stroke-olive-500" stroke-width="1"></line>
+        {ticks.map((min) => <line x1={x(min)} x2={x(min)} y1={BASE} y2={BASE + 6} class="stroke-olive-500" />)}
+        <text x={x(0)} y={BASE + 30} text-anchor="middle" class="fill-olive-700 text-[16px]">{p.axisTime}</text>
+        <path d={line} fill="none" class="stroke-olive-950" stroke-width="1.5" stroke-linejoin="round"></path>
+
+        <circle cx={grenoble.x} cy={grenoble.y} r="4.5" class="fill-olive-950"></circle>
+        <text x={grenoble.x} y={grenoble.y - 44} class="fill-olive-950 text-[18px] font-semibold">{p.points.grenoble.name}</text>
+        <text x={grenoble.x} y={grenoble.y - 22} class="fill-olive-700 text-[16px] tabular-nums">
+          {alt(ALTITUDE.grenoble)} · {p.points.grenoble.time}
+        </text>
+
+        <circle cx={chamrousse.x} cy={chamrousse.y} r="4.5" class="fill-olive-950"></circle>
+        <text x={chamrousse.x} y={chamrousse.y - 42} text-anchor="end" class="fill-olive-950 text-[18px] font-semibold">
+          {p.points.chamrousse.name}
+        </text>
+        <text x={chamrousse.x} y={chamrousse.y - 20} text-anchor="end" class="fill-olive-700 text-[16px] tabular-nums">
+          {alt(ALTITUDE.roche)} · {p.points.chamrousse.time}
+        </text>
+
+        <text x={studio.x} y={studio.y - 68} text-anchor="middle" class="fill-olive-950 text-[18px] font-semibold">
+          {p.points.studio.name}
+        </text>
+        <text x={studio.x} y={studio.y - 46} text-anchor="middle" class="fill-olive-700 text-[16px] tabular-nums">
+          {alt(ALTITUDE.studio)}
+        </text>
+        <circle cx={studio.x} cy={studio.y} r="8" class="fill-moutarde stroke-olive-950" stroke-width="2"></circle>
+
+        <circle cx={studio.x - 132} cy={studio.y + 26} r="4" fill="none" class="stroke-olive-950" stroke-width="1.5"></circle>
+        <text x={studio.x - 120} y={studio.y + 32} class="fill-olive-950 text-[16px] font-semibold">
+          {p.points.thermes.name} <tspan class="fill-olive-700 font-normal">{alt(ALTITUDE.thermes)}</tspan>
+        </text>
+        <text x={studio.x - 120} y={studio.y + 54} class="fill-olive-700 text-[16px] tabular-nums">
+          {p.points.thermes.time}
+        </text>
+      </svg>
+
+      <ol role="list" class="mt-6 lg:sr-only">
+        {
+          stops.map((s, i) => (
+            <li class="relative flex gap-4 pb-6 last:pb-0">
+              {i < stops.length - 1 && (
+                <span class="absolute top-4 left-3 -ml-px h-full w-0.5 bg-olive-950" aria-hidden="true" />
+              )}
+              <span class="relative mt-1 flex size-6 shrink-0 items-center justify-center" aria-hidden="true">
+                {s.home ? (
+                  <span class="size-5 rounded-full border-2 border-olive-950 bg-moutarde" />
+                ) : (
+                  <span class="size-3 rounded-full bg-olive-950" />
+                )}
+              </span>
+              <div class="min-w-0 flex-1">
+                <p class="flex flex-wrap justify-between gap-x-4">
+                  <span class="font-semibold">{s.name}</span>
+                  <span class="text-olive-800 tabular-nums">{s.alt}</span>
+                </p>
+                <p class="text-base text-olive-700 tabular-nums">{s.time}</p>
+              </div>
+            </li>
+          ))
+        }
+      </ol>
+      <figcaption class="mt-4 text-base text-olive-700">{p.caption}</figcaption>
+    </figure>
+
+    <div class="mt-16 grid grid-cols-1 gap-12 lg:grid-cols-12 lg:gap-8">
+      <div class="lg:col-span-5">
+        <h3 class="text-xl font-semibold lg:text-[1.375rem]">{t.thermesTitle}</h3>
+        <p class="mt-3 text-olive-800">{t.thermesText}</p>
+        <p class="mt-3 text-base text-olive-700">{t.busNote}</p>
+      </div>
+      <div class="lg:col-span-7">
+        <h3 class="text-xl font-semibold lg:text-[1.375rem]">{t.distancesTitle}</h3>
+        <dl class="mt-4 divide-y divide-olive-300 border-y border-olive-300">
+          {
+            t.distances.map((d) => (
+              <div class="grid grid-cols-1 gap-x-6 py-3 sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+                <dt class="font-medium text-olive-950">{d.place}</dt>
+                <dd class="text-olive-700 tabular-nums">{d.time}</dd>
+              </div>
+            ))
+          }
+        </dl>
+        <p class="mt-3 text-base text-olive-700">{t.note}</p>
+        <div class="mt-6 flex flex-wrap gap-3">
+          <a href={mapsUrl} class={outline} data-umami-event="maps" data-umami-event-lang={lang} data-umami-event-kind="map"
+            >{t.mapLink}</a
+          >
+          <a
+            href={directionsUrl}
+            class={outline}
+            data-umami-event="maps"
+            data-umami-event-lang={lang}
+            data-umami-event-kind="directions">{t.directionsLink}</a
+          >
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

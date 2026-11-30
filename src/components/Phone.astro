@@ -1,0 +1,39 @@
+---
+// The host's number as a tel: link, written as the dictionary writes it (national format on the
+// French page, international elsewhere). Optional "from abroad" line when the dictionary has one.
+import { PROPERTY, telUrl, type Locale } from '../site';
+import { dictionaries } from '../i18n';
+import RichText from './RichText.astro';
+
+interface Props {
+  lang: Locale;
+  /** Sent with the analytics event. */
+  placement: string;
+  abroad?: boolean;
+  class?: string;
+}
+const { lang, placement, abroad = true, class: className } = Astro.props;
+const t = dictionaries[lang].contact;
+---
+
+{
+  PROPERTY.phone.tel && (
+    <>
+      <a
+        href={telUrl}
+        aria-label={t.phoneLabel}
+        class:list={['link font-semibold whitespace-nowrap tabular-nums', className]}
+        data-umami-event="phone"
+        data-umami-event-lang={lang}
+        data-umami-event-placement={placement}
+      >
+        {t.phone}
+      </a>
+      {abroad && t.phoneAbroad && (
+        <span class="block font-normal">
+          <RichText text={t.phoneAbroad} lang={lang} placement={placement} class="font-normal" />
+        </span>
+      )}
+    </>
+  )
+}

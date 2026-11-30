@@ -1,0 +1,213 @@
+---
+// Booking panel. A plain GET form: without JavaScript it still lands on Booking.com with the dates
+// filled in. The script only adds the duration shortcuts, the nights count and the Airbnb dates.
+import { PROPERTY, airbnbUrl, bookingUrl, type Locale } from '../site';
+import { dictionaries, fmt, htmlLang } from '../i18n';
+import RichText from './RichText.astro';
+
+interface Props {
+  lang: Locale;
+  id: string;
+  /** Where the form sits, sent with the analytics events. */
+  placement: 'hero' | 'final' | 'sheet';
+  /** 'panel' draws the white surface; 'plain' when the container already does and titles it. */
+  variant?: 'panel' | 'plain';
+  /** The final CTA shows the price and the question itself. */
+  showPrice?: boolean;
+  showQuestion?: boolean;
+}
+const { lang, id, placement, variant = 'panel', showPrice = true, showQuestion = true } = Astro.props;
+const dict = dictionaries[lang];
+const t = dict.form;
+const price =
+  showPrice && PROPERTY.priceFrom !== null
+    ? fmt(t.priceFrom, {
+        price: PROPERTY.priceFrom.toLocaleString(htmlLang[lang], {
+          style: 'currency',
+          currency: 'EUR',
+          maximumFractionDigits: 0,
+        }),
+      })
+    : '';
+
+const label = 'block text-base font-medium text-olive-950';
+const field =
+  'mt-1 block min-h-12 w-full min-w-0 appearance-none rounded-lg bg-white px-3 text-lg text-olive-950 outline-1 -outline-offset-1 outline-olive-500 focus:outline-2 focus:-outline-offset-2 focus:outline-olive-950 [&::-webkit-date-and-time-value]:text-left';
+const chip =
+  'min-h-12 rounded-full bg-white px-4 text-base font-medium text-olive-950 ring-1 ring-olive-500 ring-inset hover:bg-olive-100 aria-pressed:bg-olive-950 aria-pressed:text-white aria-pressed:ring-olive-950';
+---
+
+<form
+  id={id}
+  action={bookingUrl(lang)}
+  method="get"
+  class:list={['booking-form @container', variant === 'panel' && 'rounded-xl bg-white p-5 ring-1 ring-olive-300 sm:p-6']}
+  data-airbnb={airbnbUrl(lang)}
+  data-night-one={t.nightOne}
+  data-nights={t.nights}
+  data-pick={t.pickArrival}
+>
+  <fieldset>
+    <legend class:list={['text-xl font-semibold text-olive-950', variant === 'plain' && 'sr-only']}>{t.legend}</legend>
+    {price && <p class="text-base text-olive-800">{price}</p>}
+    <!-- Side by side only when the form is wide enough for a native date field at 18px. -->
+    <div class="mt-3 grid grid-cols-1 gap-3 @sm:grid-cols-2">
+      <label class={label}>
+        {t.arrival}
+        <input type="date" name="checkin" class={field} />
+      </label>
+      <label class={label}>
+        {t.departure}
+        <input type="date" name="checkout" class={field} />
+      </label>
+    </div>
+    <div class="js-only mt-3 flex flex-wrap gap-2" role="group" aria-label={t.shortcutsLabel}>
+      <button type="button" class={chip} data-days="7" aria-pressed="false">{t.week}</button>
+      <button type="button" class={chip} data-days="21" aria-pressed="false">{t.cure}</button>
+    </div>
+    <!-- Only changes after user input, so the shift does not count towards CLS. -->
+    <p class="js-only mt-2 text-base text-olive-800 tabular-nums empty:hidden" aria-live="polite" data-status></p>
+    <label class:list={[label, 'mt-3']}>
+      {t.guests}
+      <select
+        name="group_adults"
+        class={`${field} bg-[url('/chevron.svg')] bg-size-[1.25rem] bg-position-[right_0.75rem_center] bg-no-repeat pr-10`}
+      >
+        <option value="1">{t.guestOne}</option>
+        <option value="2" selected>{t.guestTwo}</option>
+      </select>
+    </label>
+  </fieldset>
+  <input type="hidden" name="no_rooms" value="1" />
+  <input type="hidden" name="group_children" value="0" />
+  <button
+    type="submit"
+    class="mt-5 min-h-14 w-full rounded-full bg-olive-950 px-5 py-3 text-lg leading-snug font-semibold text-white hover:bg-olive-800"
+    data-umami-event="booking-submit"
+    data-umami-event-lang={lang}
+    data-umami-event-placement={placement}
+  >
+    {t.submit}
+  </button>
+  <p class="mt-3 text-base text-olive-700">{t.handoff}</p>
+  <p class="mt-1 text-base text-olive-700">
+    {t.airbnbPrefix}{' '}
+    <a
+      href={airbnbUrl(lang)}
+      class="airbnb-link link inline-flex min-h-12 items-center font-medium text-olive-950"
+      data-umami-event="airbnb-click"
+      data-umami-event-lang={lang}
+      data-umami-event-placement={placement}>{t.airbnbLink}</a
+    >
+  </p>
+  {
+    showQuestion && PROPERTY.phone.tel && (
+      <p class="mt-3 border-t border-olive-300 pt-3 text-base text-olive-700">
+        <RichText text={t.question} lang={lang} placement={placement} class="text-olive-950" />
+        {dict.contact.phoneAbroad && (
+          <span class="block">
+            <RichText text={dict.contact.phoneAbroad} lang={lang} placement={placement} class="font-normal" />
+          </span>
+        )}
+      </p>
+    )
+  }
+</form>
+
+<script>
+  const DAY = 86_400_000;
+  // Dates are handled at noon local time so that DST changes never shift a day.
+  const parse = (value: string) => new Date(`${value}T12:00:00`);
+  const iso = (d: Date) => new Date(d.getTime() - d.getTimezoneOffset() * 60_000).toISOString().slice(0, 10);
+  const addDays = (value: string, days: number) => {
+    const d = parse(value);
+    d.setDate(d.getDate() + days);
+    return iso(d);
+  };
+
+  for (const form of document.querySelectorAll<HTMLFormElement>('form.booking-form')) {
+    const checkin = form.elements.namedItem('checkin') as HTMLInputElement;
+    const checkout = form.elements.namedItem('checkout') as HTMLInputElement;
+    const adults = form.elements.namedItem('group_adults') as HTMLSelectElement;
+    const airbnb = form.querySelector<HTMLAnchorElement>('.airbnb-link');
+    const status = form.querySelector<HTMLElement>('[data-status]')!;
+    const chips = [...form.querySelectorAll<HTMLButtonElement>('[data-days]')];
+    const { nightOne = '', nights: nightsText = '', pick = '' } = form.dataset;
+    let pendingDays = 0;
+
+    const today = iso(new Date());
+    checkin.min = today;
+    checkout.min = addDays(today, 1);
+
+    const nights = () =>
+      checkin.value && checkout.value
+        ? Math.round((parse(checkout.value).getTime() - parse(checkin.value).getTime()) / DAY)
+        : 0;
+
+    const render = () => {
+      const n = nights();
+      if (n > 0) status.textContent = n === 1 ? nightOne : nightsText.replace('{n}', String(n));
+      else if (!pendingDays) status.textContent = '';
+      for (const chip of chips) {
+        const days = Number(chip.dataset.days);
+        chip.setAttribute('aria-pressed', String(n > 0 ? n === days : pendingDays === days));
+      }
+      if (airbnb) {
+        const url = new URL(form.dataset.airbnb!);
+        if (checkin.value) url.searchParams.set('check_in', checkin.value);
+        if (n > 0) url.searchParams.set('check_out', checkout.value);
+        url.searchParams.set('adults', adults.value);
+        airbnb.href = url.href;
+      }
+    };
+
+    checkin.addEventListener('change', () => {
+      if (checkin.value) {
+        checkout.min = addDays(checkin.value, 1);
+        if (pendingDays) checkout.value = addDays(checkin.value, pendingDays);
+        else if (!checkout.value || checkout.value <= checkin.value) checkout.value = addDays(checkin.value, 1);
+      }
+      pendingDays = 0;
+      render();
+    });
+    checkout.addEventListener('change', render);
+    adults.addEventListener('change', render);
+
+    for (const chip of chips) {
+      chip.addEventListener('click', () => {
+        const days = Number(chip.dataset.days);
+        if (checkin.value) {
+          checkout.value = addDays(checkin.value, days);
+          render();
+          return;
+        }
+        // No arrival date yet: remember the duration and open the arrival picker.
+        pendingDays = days;
+        status.textContent = pick;
+        render();
+        checkin.focus();
+        try {
+          checkin.showPicker();
+        } catch {
+          /* Not supported, or not allowed here: the focus is enough. */
+        }
+      });
+    }
+
+    // Booking.com ignores the dates unless both are valid: send neither rather than half.
+    form.addEventListener('submit', () => {
+      if (nights() <= 0) {
+        checkin.disabled = true;
+        checkout.disabled = true;
+        setTimeout(() => {
+          checkin.disabled = false;
+          checkout.disabled = false;
+        });
+      }
+    });
+
+    // Back/forward cache or browser autofill can restore values without change events.
+    window.addEventListener('pageshow', render);
+    render();
+  }
+</script>

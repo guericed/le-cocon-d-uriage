@@ -1,0 +1,34 @@
+---
+// Practical information: "Description lists › Left-aligned", no repeat of the studio facts.
+import type { Locale } from '../site';
+import { dictionaries } from '../i18n';
+import RichText from './RichText.astro';
+
+interface Props {
+  lang: Locale;
+}
+const { lang } = Astro.props;
+const t = dictionaries[lang].info;
+---
+
+<section
+  id="infos"
+  aria-labelledby="infos-titre"
+  class="border-t border-olive-300"
+>
+  <div class="mx-auto grid max-w-6xl grid-cols-1 gap-10 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:gap-8 lg:px-8 lg:py-24">
+    <h2 id="infos-titre" class="display text-[2rem] sm:text-[2.5rem] lg:col-span-4 lg:text-[3rem]">{t.h2}</h2>
+    <dl class="divide-y divide-olive-300 border-y border-olive-300 lg:col-span-8">
+      {
+        t.items.map((item) => (
+          <div class="grid grid-cols-1 gap-x-6 gap-y-1 py-4 sm:grid-cols-[12rem_minmax(0,1fr)]">
+            <dt class="font-semibold">{item.label}</dt>
+            <dd class="text-olive-800">
+              <RichText text={item.value} lang={lang} placement="info" class="text-olive-950" />
+            </dd>
+          </div>
+        ))
+      }
+    </dl>
+  </div>
+</section>

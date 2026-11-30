@@ -1,0 +1,86 @@
+---
+// Tailwind Plus "Banners › With button", in the flow above the header. Suggests the page in the
+// visitor's browser language, written in that language. Never redirects (Googlebot has no
+// Accept-Language). The inline script runs before the rest of the page is parsed: no layout shift.
+import { LOCALES, type Locale } from '../site';
+import { dictionaries, pathFor } from '../i18n';
+
+interface Props {
+  lang: Locale;
+}
+const { lang } = Astro.props;
+// A locale still re-exporting the French dictionary is not suggested: its page is not translated yet.
+const translated = (l: Locale) => l === 'fr' || dictionaries[l] !== dictionaries.fr;
+const suggestions = Object.fromEntries(
+  LOCALES.filter((l) => l !== lang && translated(l)).map((l) => [
+    l,
+    { ...dictionaries[l].langSuggest, href: pathFor(l) },
+  ]),
+);
+---
+
+<!-- A labelled region: outside the header and main, its content would sit in no landmark. -->
+<section id="banniere-langue" hidden aria-labelledby="banniere-langue-texte" class="border-b border-olive-300 bg-white">
+  <div class="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2 sm:px-6 lg:px-8">
+    <p id="banniere-langue-texte" data-text class="text-base font-medium"></p>
+    <a
+      data-action
+      href="/"
+      class="inline-flex min-h-12 items-center rounded-full bg-olive-950 px-5 text-base font-semibold text-white hover:bg-olive-800"
+      data-umami-event="lang-banner"
+      data-umami-event-lang={lang}></a
+    >
+    <button
+      type="button"
+      data-dismiss
+      class="ml-auto inline-flex min-h-12 items-center gap-2 rounded-full px-4 text-base font-medium ring-1 ring-olive-500 ring-inset hover:bg-olive-100"
+    >
+      <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.75" class="size-5" aria-hidden="true"
+        ><path d="m5 5 10 10M15 5 5 15"></path></svg
+      >
+      <span data-dismiss-text></span><span class="sr-only" data-dismiss-label></span>
+    </button>
+  </div>
+</section>
+
+<script is:inline define:vars={{ suggestions, current: lang }}>
+  (() => {
+    const KEY = 'lang-banner-dismissed';
+    try {
+      if (localStorage.getItem(KEY)) return;
+    } catch {
+      /* Storage blocked: show the banner, dismissal just won't be remembered. */
+    }
+    const prefs = navigator.languages?.length ? navigator.languages : [navigator.language || ''];
+    let pick = null;
+    for (const pref of prefs) {
+      const code = String(pref).toLowerCase().split('-')[0];
+      if (code === current) return;
+      if (suggestions[code]) {
+        pick = code;
+        break;
+      }
+    }
+    if (!pick) return;
+    const s = suggestions[pick];
+    const banner = document.getElementById('banniere-langue');
+    banner.lang = pick;
+    banner.querySelector('[data-text]').textContent = s.text;
+    const action = banner.querySelector('[data-action]');
+    action.textContent = s.action;
+    action.href = s.href;
+    action.hreflang = pick;
+    action.dataset.umamiEventTarget = pick;
+    banner.querySelector('[data-dismiss-text]').textContent = s.dismiss;
+    banner.querySelector('[data-dismiss-label]').textContent = `, ${s.dismissLabel}`;
+    banner.querySelector('[data-dismiss]').addEventListener('click', () => {
+      banner.hidden = true;
+      try {
+        localStorage.setItem(KEY, '1');
+      } catch {
+        /* Not remembered: fine. */
+      }
+    });
+    banner.hidden = false;
+  })();
+</script>

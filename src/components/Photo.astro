@@ -1,0 +1,38 @@
+---
+// One place for photo encoding: AVIF with a WebP fallback, and a single width ladder per
+// orientation so the hero, the rooms and the gallery share the same generated files.
+import { Picture } from 'astro:assets';
+import { photoSrc, photoWidths, type PhotoId } from '../photos';
+
+interface Props {
+  id: PhotoId;
+  alt: string;
+  sizes: string;
+  eager?: boolean;
+  priority?: boolean;
+  class?: string;
+  pictureClass?: string;
+  /** data-* attributes for the <img>. */
+  imgAttrs?: Record<`data-${string}`, string>;
+}
+
+const { id, alt, sizes, eager = false, priority = false, class: className, pictureClass, imgAttrs = {} } = Astro.props;
+const src = photoSrc(id);
+const widths = photoWidths(src);
+---
+
+<Picture
+  src={src}
+  alt={alt}
+  formats={['avif']}
+  fallbackFormat="webp"
+  widths={widths}
+  width={widths[widths.length - 1]}
+  sizes={sizes}
+  loading={eager ? 'eager' : 'lazy'}
+  fetchpriority={priority ? 'high' : undefined}
+  decoding={priority ? 'sync' : 'async'}
+  class={className}
+  pictureAttributes={{ class: pictureClass }}
+  {...imgAttrs}
+/>

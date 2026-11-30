@@ -1,0 +1,49 @@
+---
+// Tailwind Plus "CTA sections › Simple centered" on the only dark band of the page, with a second
+// booking form. The footer continues the same band. Anchor #reserver (from the copy); the header
+// CTA and the mobile bar fallback go to the hero form (#dates) instead.
+import { PROPERTY, type Locale } from '../site';
+import { dictionaries, fmt, htmlLang } from '../i18n';
+import BookingForm from './BookingForm.astro';
+import RichText from './RichText.astro';
+
+interface Props {
+  lang: Locale;
+}
+const { lang } = Astro.props;
+const dict = dictionaries[lang];
+const t = dict.cta;
+const price =
+  PROPERTY.priceFrom === null
+    ? ''
+    : fmt(t.price, {
+        price: PROPERTY.priceFrom.toLocaleString(htmlLang[lang], {
+          style: 'currency',
+          currency: 'EUR',
+          maximumFractionDigits: 0,
+        }),
+      });
+---
+
+<section id="reserver" aria-labelledby="reserver-titre" class="on-ink bg-olive-950 text-olive-100">
+  <div class="mx-auto max-w-6xl px-4 py-16 text-center sm:px-6 lg:px-8 lg:py-24">
+    <h2 id="reserver-titre" class="display text-[2.5rem] text-white lg:text-[3rem]">{t.h2}</h2>
+    {price && <p class="mt-3 text-xl font-semibold text-white">{price}</p>}
+    <p class="mx-auto mt-4 max-w-[60ch] text-olive-200">{t.text}</p>
+    <div class="mx-auto mt-10 max-w-md text-left text-olive-950">
+      <BookingForm lang={lang} id="reserver-form" placement="final" showPrice={false} showQuestion={false} />
+    </div>
+    {
+      PROPERTY.phone.tel && (
+        <p class="mx-auto mt-8 max-w-md text-olive-200">
+          <RichText text={t.question} lang={lang} placement="final" class="text-white" />
+          {dict.contact.phoneAbroad && (
+            <span class="block text-base">
+              <RichText text={dict.contact.phoneAbroad} lang={lang} placement="final" class="font-normal text-white" />
+            </span>
+          )}
+        </p>
+      )
+    }
+  </div>
+</section>

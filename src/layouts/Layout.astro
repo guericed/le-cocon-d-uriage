@@ -1,0 +1,97 @@
+---
+import { Font, getImage } from 'astro:assets';
+import { PUBLIC_UMAMI_WEBSITE_ID } from 'astro:env/client';
+import { VERCEL } from 'astro:env/server';
+import '../styles/global.css';
+import { LOCALES, SITE_URL, type Locale } from '../site';
+import { pathFor, htmlLang, ogLocale } from '../i18n';
+import ogSource from '../assets/photos/vue-montagnes-depuis-le-studio.jpg';
+
+interface Props {
+  lang: Locale;
+  title: string;
+  description: string;
+  ogTitle?: string;
+  ogDescription?: string;
+  ogImageAlt?: string;
+  /** JSON-LD nodes (without @context), emitted together as one @graph. */
+  jsonLd?: object[];
+  noindex?: boolean;
+  /** hreflang alternates and og:locale:alternate (off for single-language pages). */
+  alternates?: boolean;
+}
+
+const {
+  lang,
+  title,
+  description,
+  ogTitle = title,
+  ogDescription = description,
+  ogImageAlt,
+  jsonLd = [],
+  noindex = false,
+  alternates = true,
+} = Astro.props;
+const canonical = new URL(Astro.url.pathname, SITE_URL).href;
+const og = await getImage({ src: ogSource, width: 1200, height: 630, fit: 'cover', format: 'jpg' });
+const ogUrl = new URL(og.src, SITE_URL).href;
+// `<` escaped so that no string in the data can close the script element.
+const ldJson =
+  jsonLd.length > 0
+    ? JSON.stringify({ '@context': 'https://schema.org', '@graph': jsonLd }).replace(/</g, '\\u003c')
+    : '';
+---
+
+<!doctype html>
+<html lang={htmlLang[lang]}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <!-- Before first paint: lets CSS show JS-only controls without layout shift. -->
+    <script is:inline>document.documentElement.classList.add('js');</script>
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={canonical} />
+    <!-- Page-specific early hints, e.g. the desktop LCP image preload. -->
+    <slot name="head" />
+    {noindex && <meta name="robots" content="noindex" />}
+    {
+      alternates &&
+        LOCALES.map((l) => <link rel="alternate" hreflang={htmlLang[l]} href={new URL(pathFor(l), SITE_URL).href} />)
+    }
+    {alternates && <link rel="alternate" hreflang="x-default" href={new URL(pathFor('fr'), SITE_URL).href} />}
+
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Le Cocon d'Uriage" />
+    <meta property="og:title" content={ogTitle} />
+    <meta property="og:description" content={ogDescription} />
+    <meta property="og:url" content={canonical} />
+    <meta property="og:image" content={ogUrl} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    {ogImageAlt && <meta property="og:image:alt" content={ogImageAlt} />}
+    <meta property="og:locale" content={ogLocale[lang]} />
+    {alternates && LOCALES.filter((l) => l !== lang).map((l) => <meta property="og:locale:alternate" content={ogLocale[l]} />)}
+    <meta name="twitter:card" content="summary_large_image" />
+
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <meta name="theme-color" content="#f4f4f0" />
+
+    <Font cssVariable="--font-instrument-serif" preload={[{ subset: 'latin' }]} />
+    <Font cssVariable="--font-instrument-sans" preload={[{ subset: 'latin' }]} />
+
+    {ldJson && <script type="application/ld+json" set:html={ldJson} />}
+
+    <!-- Measurement without cookies: no consent banner needed. -->
+    {
+      PUBLIC_UMAMI_WEBSITE_ID && (
+        <script is:inline defer src="https://cloud.umami.is/script.js" data-website-id={PUBLIC_UMAMI_WEBSITE_ID} />
+      )
+    }
+    {VERCEL && <script is:inline defer src="/_vercel/speed-insights/script.js" />}
+  </head>
+  <body>
+    <slot />
+  </body>
+</html>

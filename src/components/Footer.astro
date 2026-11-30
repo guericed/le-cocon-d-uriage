@@ -1,0 +1,76 @@
+---
+// Tailwind Plus "Footers › Simple centered", on the ink band that starts with the final CTA.
+import { LOCALES, PROPERTY, airbnbUrl, bookingUrl, type Locale } from '../site';
+import { dictionaries, fmt, languageNames, pathFor } from '../i18n';
+import Phone from './Phone.astro';
+
+interface Props {
+  lang: Locale;
+}
+const { lang } = Astro.props;
+const t = dictionaries[lang];
+const link = 'inline-flex min-h-12 items-center text-olive-100 underline-offset-[0.2em] hover:underline';
+---
+
+<!-- Extra bottom padding on phones: the fixed booking bar must not hide the last lines. -->
+<footer class="on-ink border-t border-olive-800 bg-olive-950 text-olive-200">
+  <div class="mx-auto max-w-6xl px-4 pt-12 pb-32 text-center text-base sm:px-6 lg:px-8 lg:pb-12">
+    <p class="display text-[2rem] text-white">{t.footer.name}</p>
+    <p class="mx-auto mt-2 max-w-[50ch]">{t.footer.tagline}</p>
+    <address class="mt-4 not-italic">{t.footer.address}</address>
+
+    {
+      PROPERTY.phone.tel && (
+        <div class="mt-6">
+          <p>
+            {t.contact.question} · {t.contact.name}
+          </p>
+          <p class="text-lg">
+            <Phone lang={lang} placement="footer" class="text-white" />
+          </p>
+          <p class="mx-auto mt-2 max-w-[50ch]">{t.contact.scope}</p>
+        </div>
+      )
+    }
+
+    <ul role="list" class="mt-6 flex flex-wrap justify-center gap-x-6">
+      <li>
+        <a
+          href={bookingUrl(lang)}
+          class={`${link} underline`}
+          data-umami-event="booking-footer"
+          data-umami-event-lang={lang}>{t.footer.bookingLink}</a
+        >
+      </li>
+      <li>
+        <a
+          href={airbnbUrl(lang)}
+          class={`${link} underline`}
+          data-umami-event="airbnb-click"
+          data-umami-event-lang={lang}
+          data-umami-event-placement="footer">{t.footer.airbnbLink}</a
+        >
+      </li>
+    </ul>
+
+    <nav aria-labelledby="autres-langues" class="mt-6">
+      <p id="autres-langues" class="font-semibold text-olive-100">{t.footer.languages}</p>
+      <ul role="list" class="flex flex-wrap justify-center gap-x-4">
+        {
+          LOCALES.filter((l) => l !== lang).map((l) => (
+            <li>
+              <a href={pathFor(l)} hreflang={l} lang={l} class={link}>
+                {languageNames[l]}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+
+    <p class="mt-6 flex flex-wrap items-center justify-center gap-x-4">
+      <a href="/mentions-legales/" hreflang="fr" class={`${link} underline`}>{t.footer.legal}</a>
+      <span>{fmt(t.footer.copyright, { year: new Date().getFullYear() })}</span>
+    </p>
+  </div>
+</footer>

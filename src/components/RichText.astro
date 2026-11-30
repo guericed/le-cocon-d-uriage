@@ -1,0 +1,38 @@
+---
+// Renders a dictionary string with two enhancements, so the copy stays verbatim in the dictionary:
+// - the host's phone number, wherever it is written (national or international, any spacing),
+//   becomes a tel: link tagged for analytics;
+// - the ordinal letter "ᵉ" (U+1D49, missing from Instrument Sans) becomes <sup>e</sup>.
+import { PROPERTY, telUrl, type Locale } from '../site';
+
+interface Props {
+  text: string;
+  lang: Locale;
+  /** Sent with the analytics event of phone links. */
+  placement: string;
+  /** Classes of the phone link. */
+  class?: string;
+}
+const { text, lang, placement, class: className } = Astro.props;
+const tel = PROPERTY.phone.tel;
+const spaced = (digits: string) => [...digits].map((c) => c.replace('+', '\\+')).join('[\\s\\u00a0\\u202f]?');
+const parts = tel ? text.split(new RegExp(`(${spaced(tel)}|${spaced(`0${tel.slice(3)}`)})`, 'g')) : [text];
+---
+
+{
+  parts.map((part, i) =>
+    i % 2 === 1 ? (
+      <a
+        href={telUrl}
+        class:list={['link font-semibold whitespace-nowrap tabular-nums', className]}
+        data-umami-event="phone"
+        data-umami-event-lang={lang}
+        data-umami-event-placement={placement}
+      >
+        {part}
+      </a>
+    ) : (
+      part.split('ᵉ').map((chunk, j) => (j === 0 ? chunk : <><sup>e</sup>{chunk}</>))
+    ),
+  )
+}

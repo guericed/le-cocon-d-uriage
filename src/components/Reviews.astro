@@ -1,0 +1,70 @@
+---
+// Tailwind Plus "Reviews › With summary chart", without the bars (3 reviews): the score on the
+// left, three quotes divided by hairlines on the right. No avatars, no carousel. No review markup
+// in JSON-LD: third-party scores stay visible text with a link to the source.
+import { PROPERTY, bookingUrl, type Locale } from '../site';
+import { dictionaries, num } from '../i18n';
+
+interface Props {
+  lang: Locale;
+}
+const { lang } = Astro.props;
+const t = dictionaries[lang].reviews;
+---
+
+<section
+  id="avis"
+  aria-labelledby="avis-titre"
+  class="border-t border-olive-300"
+>
+  <div class="mx-auto grid max-w-6xl grid-cols-1 gap-12 px-4 py-16 sm:px-6 lg:grid-cols-12 lg:gap-8 lg:px-8 lg:py-24">
+    <div class="lg:col-span-4">
+      <h2 id="avis-titre" class="display text-[2rem] sm:text-[2.5rem] lg:text-[3rem]">{t.h2}</h2>
+
+      <p class="mt-8 flex items-end gap-4">
+        <span class="display text-[4rem] leading-none tabular-nums">{num(lang, PROPERTY.booking.score, 1)}</span>
+        <span class="pb-1 leading-snug">
+          <span class="block font-semibold">{t.scoreWord}</span>
+          <span class="block text-base text-olive-700">{t.scoreLabel}</span>
+        </span>
+      </p>
+
+      <p class="mt-6 border-t border-olive-300 pt-4 font-semibold">{t.categoriesScore}</p>
+      <p class="mt-1 text-base text-olive-700">{t.categoriesLabel}</p>
+
+      <p class="mt-4 border-t border-olive-300 pt-4 text-base text-olive-700">{t.hostLine}</p>
+      <p class="mt-4">
+        <a
+          href={`${bookingUrl(lang)}#tab-reviews`}
+          class="link inline-flex min-h-12 items-center font-semibold"
+          data-umami-event="booking-reviews"
+          data-umami-event-lang={lang}>{t.allLink}</a
+        >
+      </p>
+    </div>
+
+    <ul role="list" class="divide-y divide-olive-300 self-start border-y border-olive-300 lg:col-span-7 lg:col-start-6">
+      {
+        t.items.map((r) => (
+          <li class="py-8">
+            <figure>
+              <blockquote class="max-w-[60ch] text-xl leading-relaxed">
+                <p>{r.text}</p>
+              </blockquote>
+              <figcaption class="mt-4 text-base text-olive-700">
+                <span class="font-semibold text-olive-950">{r.name}</span>
+                {[r.origin, r.source, r.date].filter(Boolean).map((part) => (
+                  <>
+                    <span aria-hidden="true"> · </span>
+                    {part}
+                  </>
+                ))}
+                {r.translated && <span class="block">{r.translated}</span>}
+              </figcaption>
+            </figure>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</section>

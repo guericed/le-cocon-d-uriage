@@ -1,0 +1,75 @@
+---
+// Facts: Tailwind Plus "Description lists › Left-aligned". Rooms: "Product features › With image
+// grid", one 3:4 photo per room; on phones a [7rem | text] row per room.
+import type { Locale } from '../site';
+import { dictionaries } from '../i18n';
+import { ROOM_PHOTOS } from '../photos';
+import Photo from './Photo.astro';
+import RichText from './RichText.astro';
+
+interface Props {
+  lang: Locale;
+}
+const { lang } = Astro.props;
+const t = dictionaries[lang];
+---
+
+<section
+  id="studio"
+  aria-labelledby="studio-titre"
+  class="border-t border-olive-300"
+>
+  <div class="mx-auto max-w-6xl px-4 py-16 sm:px-6 lg:px-8 lg:py-24">
+    <div class="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-8">
+      <div class="lg:col-span-7">
+        <h2 id="studio-titre" class="display text-[2rem] sm:text-[2.5rem] lg:text-[3rem]">{t.studio.h2}</h2>
+        <div class="mt-6 max-w-[65ch] space-y-5 text-olive-800">
+          {t.studio.paragraphs.map((p) => (
+            <p>
+              <RichText text={p} lang={lang} placement="studio" />
+            </p>
+          ))}
+        </div>
+      </div>
+      <dl class="divide-y divide-olive-300 self-start border-y border-olive-300 lg:col-span-5">
+        {
+          t.studio.facts.map((f) => (
+            <div class="grid grid-cols-[7.5rem_minmax(0,1fr)] gap-4 py-3 sm:grid-cols-[9rem_minmax(0,1fr)]">
+              <dt class="text-olive-700">{f.label}</dt>
+              <dd class="font-medium text-olive-950">
+                <RichText text={f.value} lang={lang} placement="studio" />
+              </dd>
+            </div>
+          ))
+        }
+      </dl>
+    </div>
+
+    <h3 class="mt-16 max-w-[40ch] text-xl font-semibold lg:mt-20 lg:text-[1.375rem]">{t.studio.amenitiesTitle}</h3>
+    <ul role="list" class="mt-6 grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
+      {
+        t.studio.rooms.map((room, i) => {
+          const photo = ROOM_PHOTOS[i]!;
+          return (
+            <li class="grid grid-cols-[7rem_minmax(0,1fr)] items-start gap-x-4 sm:block">
+              <Photo
+                id={photo}
+                alt={t.photos[photo]}
+                sizes="(min-width: 1024px) 248px, (min-width: 640px) calc(50vw - 40px), 112px"
+                class="aspect-3/4 w-full rounded-xl bg-olive-200 object-cover"
+              />
+              <div class="sm:mt-4">
+                <h4 class="text-xl font-semibold">{room.title}</h4>
+                <ul role="list" class="mt-2 space-y-1 text-olive-800">
+                  {room.items.map((item) => (
+                    <li>{item}</li>
+                  ))}
+                </ul>
+              </div>
+            </li>
+          );
+        })
+      }
+    </ul>
+  </div>
+</section>
