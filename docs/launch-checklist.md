@@ -4,7 +4,7 @@ Owner : growth PM. Les cases cochées ont été faites par l'équipe ; les autre
 
 ## 1. Domaine (≈ 5 € HT la 1re année)
 
-- [ ] Acheter **lecoconduriage.fr** chez OVHcloud (4,99 € HT puis 7,79 € HT/an) ou Infomaniak (5,10 € HT puis 7,00 € HT/an). Éviter Gandi, dont le renouvellement est à 28,78 €.
+- [x] Acheter **lecoconduriage.fr** chez OVHcloud (fait, en ligne sur Vercel depuis le 1er décembre 2026) (4,99 € HT puis 7,79 € HT/an) ou Infomaniak (5,10 € HT puis 7,00 € HT/an). Éviter Gandi, dont le renouvellement est à 28,78 €.
 - [ ] Optionnel : acheter **lecoconduriage.com** (≈ 8,50 à 10 € HT) pour le rediriger en 301 vers le .fr, contre les fautes de frappe et l'usurpation.
 
 ## 2. Vercel (gratuit, offre Hobby)
@@ -18,8 +18,8 @@ Owner : growth PM. Les cases cochées ont été faites par l'équipe ; les autre
 
 ## 3. Google et Bing (gratuit, le jour J)
 
-- [ ] Créer une propriété **Domaine** `lecoconduriage.fr` dans Google Search Console et la valider par TXT DNS. Soumettre `https://lecoconduriage.fr/sitemap-index.xml`.
-- [ ] Bing Webmaster Tools : importer depuis Search Console. Bing alimente Copilot et la recherche ChatGPT.
+- [x] Créer une propriété **Domaine** `lecoconduriage.fr` dans Google Search Console et la valider par TXT DNS. Soumettre `https://lecoconduriage.fr/sitemap-index.xml`. Fait le 1er décembre 2026, avec une demande d'indexation de la page d'accueil. Ne pas supprimer le TXT `google-site-verification` chez OVH, sinon la propriété perd sa validation.
+- [x] Bing Webmaster Tools : importer depuis Search Console. Bing alimente Copilot et la recherche ChatGPT. Fait le 1er décembre 2026 : seul lecoconduriage.fr a été importé, le sitemap a été soumis et les 6 pages de langue ont été envoyées via « URL Submission ».
 - [ ] Ne **pas** créer de fiche Google Business Profile : les « vacation homes » sont inéligibles, et la fiche risquerait la suspension.
 
 ## 4. Annonces Booking et Airbnb (avant le lancement)
